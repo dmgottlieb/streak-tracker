@@ -12,7 +12,8 @@ const longDate = (d) =>
 // Tap a day to see what got done.
 export default function YearModal({ streaks, onClose }) {
   const years = useMemo(() => wrappedYears(streaks), [streaks]);
-  const [year, setYear] = useState(years[0] ?? new Date().getFullYear());
+  const [pickedYear, setYear] = useState(null);
+  const year = pickedYear ?? years[0] ?? new Date().getFullYear();
   const [habitId, setHabitId] = useState('all');
   const [selected, setSelected] = useState(null);
 

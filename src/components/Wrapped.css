@@ -69,9 +69,9 @@
   position: absolute;
   inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: calc(env(safe-area-inset-top, 0px) + 64px) 22px calc(env(safe-area-inset-bottom, 0px) + 28px);
+  padding: calc(env(safe-area-inset-top, 0px) + 64px) 22px calc(env(safe-area-inset-bottom, 0px) + 18px);
   overflow-y: auto;
 }
 .w-slide-inner {
@@ -330,22 +330,20 @@
   font-size: 0.85rem;
   font-weight: 600;
 }
-/* Caption that only appears in shared images */
+/* Small caption at the foot of each slide, so shared images say what they are */
 .w-stamp {
-  display: none;
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  flex: none;
+  margin-top: 1.5rem;
   text-align: center;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--w-dim);
+  opacity: 0.8;
 }
-.w-still .w-stamp { display: block; }
-.w-still, .w-still * { animation: none !important; transition: none !important; }
+/* Set once a slide's entrance is over (see captureSlide). */
+.w-settled, .w-settled * { animation: none !important; transition: none !important; }
 
 /* Launch button in the streak list */
 .btn-wrapped {

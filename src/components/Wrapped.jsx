@@ -8,7 +8,10 @@ import './Wrapped.css';
 const pct = (x) => `${Math.round(x * 100)}%`;
 const fmt = (n) => n.toLocaleString();
 const plural = (n, one, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
-const shortDate = (d) => parseDate(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+// Dates outside the year being wrapped include their year (a streak that
+// began in 2023 shouldn't read as this May).
+const shortDate = (d, year) => parseDate(d).toLocaleDateString(undefined,
+  Number(d.slice(0, 4)) === year ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
 const unitOf = (h, n) => (h.weekly ? (n === 1 ? 'week' : 'weeks') : (n === 1 ? 'day' : 'days'));
 const hourLabel = (h) => (h === 0 ? '12am' : h < 12 ? `${h}am` : h === 12 ? '12pm' : `${h - 12}pm`);
 const clock = (mins) => {
@@ -109,7 +112,7 @@ const buildSlides = (w, ctx) => {
           </p>
           {delta > 0 && <p className="w-pill">▲ {plural(delta, 'more day')} than {w.year - 1}</p>}
           {w.roll.showUpRun.length >= 7 && (
-            <p className="w-sub">Longest unbroken stretch of showing up: <b>{plural(w.roll.showUpRun.length, 'day')}</b> ({shortDate(w.roll.showUpRun.from)} – {shortDate(w.roll.showUpRun.to)}).</p>
+            <p className="w-sub">Longest unbroken stretch of showing up: <b>{plural(w.roll.showUpRun.length, 'day')}</b> ({shortDate(w.roll.showUpRun.from, w.year)} – {shortDate(w.roll.showUpRun.to, w.year)}).</p>
           )}
         </>
       );
@@ -162,7 +165,7 @@ const buildSlides = (w, ctx) => {
           <p className="w-huge">🔥<CountUp to={h.longest.length} active={a} /></p>
           <p className="w-lead">{unitOf(h, h.longest.length)} of {h.name}</p>
           <p className="w-sub">
-            {shortDate(h.longest.from)} – {ongoing ? 'and still going' : shortDate(h.longest.to)}
+            {shortDate(h.longest.from, w.year)} – {ongoing ? 'and still going' : shortDate(h.longest.to, w.year)}
           </p>
           {other && (
             <p className="w-pill">Plus {plural(other.longest.length, 'week')} straight of {other.name}</p>
@@ -265,8 +268,8 @@ const buildSlides = (w, ctx) => {
               <p className="w-lead">× {h.name}</p>
               <p className="w-sub">
                 {h.weekly
-                  ? <>Best week: <b>{fmt(h.bestWeek.total)}</b>{h.bestWeek.key && <> (week of {shortDate(h.bestWeek.key)})</>}. Beat the goal of {h.goal} in {plural(h.overGoal, 'week')}.</>
-                  : <>Best day: <b>{fmt(h.best.count)}</b> on {shortDate(h.best.date)}. Went past your goal of {h.goal} on {plural(h.overGoal, 'day')}.</>}
+                  ? <>Best week: <b>{fmt(h.bestWeek.total)}</b>{h.bestWeek.key && <> (week of {shortDate(h.bestWeek.key, w.year)})</>}. Beat the goal of {h.goal} in {plural(h.overGoal, 'week')}.</>
+                  : <>Best day: <b>{fmt(h.best.count)}</b> on {shortDate(h.best.date, w.year)}. Went past your goal of {h.goal} on {plural(h.overGoal, 'day')}.</>}
               </p>
             </div>
           ))}
@@ -324,7 +327,7 @@ const buildSlides = (w, ctx) => {
           {picks.map((n, i) => (
             <blockquote className="w-note" key={i} style={{ animationDelay: `${i * 200}ms` }}>
               “{n.note}”
-              <cite>{shortDate(n.date)} · {n.streak}</cite>
+              <cite>{shortDate(n.date, w.year)} · {n.streak}</cite>
             </blockquote>
           ))}
         </>
@@ -383,7 +386,7 @@ const buildSlides = (w, ctx) => {
           {w.roll.elapsed >= 21 && <div><b>{WEEKDAYS[w.bestWeekday].slice(0, 3)}</b><small>best day</small></div>}
           <div><b>{w.persona.emoji}</b><small>{w.persona.name}</small></div>
         </div>
-        {w.partialYear && <p className="w-fine">*through {shortDate(w.yEnd)}</p>}
+        {w.partialYear && <p className="w-fine">*through {shortDate(w.yEnd, w.year)}</p>}
         <p className="w-card-foot">See you in {next}. 👋</p>
       </div>
     ),
@@ -411,20 +414,17 @@ const buildSlides = (w, ctx) => {
   return S;
 };
 
-// Renders the slide (minus the controls) to a PNG. Animations are switched
-// off for the moment of capture so the clone shows each element's final state.
+// Renders the slide (minus the controls) to a PNG. The image is a static
+// snapshot, so the slide's entrance animations are switched off first, for
+// good: they've finished by now, and switching them back on would replay them.
 const captureSlide = async (root) => {
-  root.classList.add('w-still');
-  try {
-    return await toBlob(root, {
-      pixelRatio: 2,
-      cacheBust: true,
-      style: { position: 'relative', inset: 'auto' },
-      filter: (node) => !node.classList?.contains('w-chrome'),
-    });
-  } finally {
-    root.classList.remove('w-still');
-  }
+  root.querySelector('.w-slide')?.classList.add('w-settled');
+  return toBlob(root, {
+    pixelRatio: 2,
+    cacheBust: true,
+    style: { position: 'relative', inset: 'auto' },
+    filter: (node) => !node.classList?.contains('w-chrome'),
+  });
 };
 
 const ShareIcon = () => (
@@ -493,7 +493,8 @@ function useSlideShare(rootRef, slideId, enabled) {
 
 export default function Wrapped({ streaks, userName, onClose }) {
   const years = useMemo(() => wrappedYears(streaks), [streaks]);
-  const [year, setYear] = useState(years[0]);
+  const [pickedYear, setYear] = useState(null);
+  const year = pickedYear ?? years[0];
   const [index, setIndex] = useState(0);
   const touch = useRef(null);
   const rootRef = useRef(null);
@@ -564,8 +565,10 @@ export default function Wrapped({ streaks, userName, onClose }) {
       {status && <p className="w-share-status w-chrome">{status}</p>}
       <div className="w-slide" key={slideId}>
         <div className="w-slide-inner">{slide.render(true)}</div>
+        {shareable && slide.key !== 'intro' && (
+          <p className="w-stamp">{userName ? `${userName.split(' ')[0]}'s ` : ''}{w.year} Wrapped</p>
+        )}
       </div>
-      <p className="w-stamp">{userName ? `${userName.split(' ')[0]}'s ` : ''}{w.year} Wrapped</p>
     </div>
   );
 }
