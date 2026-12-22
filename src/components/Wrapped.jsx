@@ -565,9 +565,6 @@ export default function Wrapped({ streaks, userName, onClose }) {
       {status && <p className="w-share-status w-chrome">{status}</p>}
       <div className="w-slide" key={slideId}>
         <div className="w-slide-inner">{slide.render(true)}</div>
-        {shareable && slide.key !== 'intro' && (
-          <p className="w-stamp">{userName ? `${userName.split(' ')[0]}'s ` : ''}{w.year} Wrapped</p>
-        )}
       </div>
     </div>
   );
