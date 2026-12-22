@@ -2,6 +2,7 @@ import { formatDate, parseDate, getDateRange, getTodayString } from './dateUtils
 import {
   dayValue, isDayDone, isWeekly, goalOf, weekStartOf, weekTotal, calculateStreak, countOf,
 } from './streakUtils';
+import { yearLevels } from './yearGrid';
 
 // Year-in-review statistics. Everything here is computed from the same
 // completion data and the same "done" rules as the main app and the history
@@ -402,6 +403,7 @@ export const computeWrapped = (streaks, year, today = getTodayString()) => {
     longestDaily, longestWeekly, mvp, improved, time, notes, counted,
     bestWeekday, bestMonth, automatic, prev, lifetime, carrying,
     newHabits: perHabit.filter(h => h.startedThisYear),
+    levels: yearLevels(live, year, today),
   };
   result.persona = pickPersona({ ...result });
   return result;

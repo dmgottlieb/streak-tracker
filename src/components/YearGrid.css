@@ -1,0 +1,56 @@
+.yg {
+  --yg-empty: #ebedf0;
+  --yg-l1: #c6e9da;
+  --yg-l2: #86d3b3;
+  --yg-l3: #34b383;
+  --yg-l4: #047857;
+  --yg-glow: none;
+  --yg-label: var(--text-secondary, #6b7280);
+  --yg-ring: var(--primary-color, #4f46e5);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.yg-row {
+  display: grid;
+  grid-template-columns: 14px repeat(31, 1fr);
+  gap: 2px;
+  align-items: center;
+}
+.yg-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--yg-label);
+}
+.yg-cell {
+  display: inline-block;
+  aspect-ratio: 1;
+  min-width: 6px;
+  border-radius: 2px;
+  background: var(--yg-empty);
+}
+.yg-cell.none { background: transparent; }
+.yg-cell.l1 { background: var(--yg-l1); }
+.yg-cell.l2 { background: var(--yg-l2); }
+.yg-cell.l3 { background: var(--yg-l3); }
+.yg-cell.l4 { background: var(--yg-l4); box-shadow: var(--yg-glow); }
+.yg-cell.pending { background: transparent; outline: 1px dashed var(--yg-label); outline-offset: -1px; }
+.yg-tappable .yg-cell:not(.none) { cursor: pointer; }
+.yg-cell.selected { outline: 2px solid var(--yg-ring); outline-offset: 1px; position: relative; z-index: 1; }
+
+.yg-animate .yg-cell:not(.none) { animation: yg-pop 0.3s ease both; }
+@keyframes yg-pop { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: none; } }
+
+.yg-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 0.5rem;
+  font-size: 0.7rem;
+  color: var(--yg-label);
+}
+.yg-legend .yg-cell { width: 10px; margin-left: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .yg-animate .yg-cell { animation: none !important; }
+}

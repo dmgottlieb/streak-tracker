@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { toBlob } from 'html-to-image';
 import { parseDate } from '../utils/dateUtils';
 import { computeWrapped, wrappedYears, WEEKDAYS, MONTHS, AUTOMATIC_DAYS } from '../utils/wrappedStats';
+import YearGrid from './YearGrid';
 import './Wrapped.css';
 
 const pct = (x) => `${Math.round(x * 100)}%`;
@@ -31,35 +33,6 @@ function CountUp({ to, active, decimals = 0, suffix = '' }) {
     return () => cancelAnimationFrame(raf);
   }, [to, active]);
   return <>{decimals ? v.toFixed(decimals) : fmt(Math.round(v))}{suffix}</>;
-}
-
-// 12 rows (months) × 31 columns (days). Tall-phone friendly.
-function YearGrid({ w }) {
-  const byDate = new Map(w.roll.days.map(d => [d.date, d]));
-  return (
-    <div className="w-grid">
-      {MONTHS.map((m, mi) => {
-        const daysIn = new Date(w.year, mi + 1, 0).getDate();
-        return (
-          <div className="w-grid-row" key={m}>
-            <span className="w-grid-label">{m[0]}</span>
-            {Array.from({ length: 31 }, (_, di) => {
-              if (di >= daysIn) return <span key={di} className="w-cell none" />;
-              const ds = `${w.year}-${String(mi + 1).padStart(2, '0')}-${String(di + 1).padStart(2, '0')}`;
-              const d = byDate.get(ds);
-              if (!d) return <span key={di} className="w-cell none" />;
-              const level = d.perfect ? 4 : d.frac >= 0.66 ? 3 : d.frac >= 0.33 ? 2 : d.any || d.frac > 0 ? 1 : 0;
-              return <span key={di} className={`w-cell l${level}`} style={{ animationDelay: `${mi * 40 + di * 6}ms` }} />;
-            })}
-          </div>
-        );
-      })}
-      <div className="w-grid-legend">
-        <span className="w-cell l0" /> none <span className="w-cell l1" /> some
-        <span className="w-cell l3" /> most <span className="w-cell l4" /> all
-      </div>
-    </div>
-  );
 }
 
 function Bars({ values, labels, highlight, format = pct }) {
@@ -166,7 +139,7 @@ const buildSlides = (w, ctx) => {
     render: () => (
       <>
         <p className="w-kicker">Your year, one square per day</p>
-        <YearGrid w={w} />
+        <div className="w-grid"><YearGrid year={w.year} levels={w.levels} animate /></div>
         {w.roll.perfectDays > 0 && (
           <p className="w-sub">
             <b>{plural(w.roll.perfectDays, 'perfect day')}</b>, when every daily habit got done.
@@ -438,11 +411,92 @@ const buildSlides = (w, ctx) => {
   return S;
 };
 
+// Renders the slide (minus the controls) to a PNG. Animations are switched
+// off for the moment of capture so the clone shows each element's final state.
+const captureSlide = async (root) => {
+  root.classList.add('w-still');
+  try {
+    return await toBlob(root, {
+      pixelRatio: 2,
+      cacheBust: true,
+      style: { position: 'relative', inset: 'auto' },
+      filter: (node) => !node.classList?.contains('w-chrome'),
+    });
+  } finally {
+    root.classList.remove('w-still');
+  }
+};
+
+const ShareIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 3v12" /><path d="M7 8l5-5 5 5" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+  </svg>
+);
+
+// Sharing an image works best when the PNG is already made: iOS only lets a
+// tap open the share sheet if it happens right away, not after a slow render.
+// So each slide is captured once its animations settle, and the tap shares that.
+function useSlideShare(rootRef, slideId, enabled) {
+  const [shot, setShot] = useState(null); // { id, blob }
+  const [status, setStatus] = useState('');
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let stale = false; // the user moved on before the capture finished
+    const t = setTimeout(async () => {
+      if (!rootRef.current) return;
+      try {
+        const blob = await captureSlide(rootRef.current);
+        if (blob && !stale) setShot({ id: slideId, blob });
+      } catch (err) {
+        console.error('Could not capture slide:', err);
+      }
+    }, 1900);
+    return () => { stale = true; clearTimeout(t); };
+  }, [slideId, enabled, rootRef]);
+
+  const share = useCallback(async () => {
+    let blob = shot?.id === slideId ? shot.blob : null;
+    if (!blob) {
+      setStatus('Preparing…');
+      try {
+        blob = await captureSlide(rootRef.current);
+      } catch (err) {
+        console.error('Could not capture slide:', err);
+      }
+      if (!blob) { setStatus('Couldn’t make an image'); return; }
+      setShot({ id: slideId, blob });
+    }
+    setStatus('');
+    const file = new File([blob], `wrapped-${slideId}.png`, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+      } catch (err) {
+        // NotAllowedError: the render took too long for the tap to count. It's cached now.
+        if (err.name === 'NotAllowedError') setStatus('Ready — tap share again');
+        else if (err.name !== 'AbortError') console.error('Share failed:', err);
+      }
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, [shot, slideId, rootRef]);
+
+  return { share, status, setStatus };
+}
+
 export default function Wrapped({ streaks, userName, onClose }) {
   const years = useMemo(() => wrappedYears(streaks), [streaks]);
   const [year, setYear] = useState(years[0]);
   const [index, setIndex] = useState(0);
   const touch = useRef(null);
+  const rootRef = useRef(null);
 
   const w = useMemo(() => (year ? computeWrapped(streaks, year) : null), [streaks, year]);
   const slides = useMemo(
@@ -467,6 +521,12 @@ export default function Wrapped({ streaks, userName, onClose }) {
     };
   });
 
+  const slide = w ? slides[Math.min(index, last)] : null;
+  const slideId = slide ? `${year}-${slide.key}` : '';
+  const shareable = !!slide && slide.key !== 'about';
+  const { share, status, setStatus } = useSlideShare(rootRef, slideId, shareable);
+  useEffect(() => setStatus(''), [slideId, setStatus]);
+
   if (!w) {
     return (
       <div className="wrapped t-intro">
@@ -476,8 +536,6 @@ export default function Wrapped({ streaks, userName, onClose }) {
       </div>
     );
   }
-
-  const slide = slides[Math.min(index, last)];
 
   const onTap = (e) => {
     if (e.target.closest('button, a, .w-years')) return;
@@ -493,14 +551,21 @@ export default function Wrapped({ streaks, userName, onClose }) {
   };
 
   return (
-    <div className={`wrapped ${slide.theme}`} onClick={onTap} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-      <div className="w-progress">
+    <div ref={rootRef} className={`wrapped ${slide.theme}`} onClick={onTap} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div className="w-progress w-chrome">
         {slides.map((s, i) => <span key={s.key} className={i < index ? 'done' : i === index ? 'now' : ''} />)}
       </div>
-      <button className="w-x" onClick={onClose} aria-label="Close">×</button>
-      <div className="w-slide" key={`${year}-${slide.key}`}>
+      <button className="w-x w-chrome" onClick={onClose} aria-label="Close">×</button>
+      {shareable && (
+        <button className="w-share w-chrome" onClick={share} aria-label="Share this slide as an image">
+          <ShareIcon />
+        </button>
+      )}
+      {status && <p className="w-share-status w-chrome">{status}</p>}
+      <div className="w-slide" key={slideId}>
         <div className="w-slide-inner">{slide.render(true)}</div>
       </div>
+      <p className="w-stamp">{userName ? `${userName.split(' ')[0]}'s ` : ''}{w.year} Wrapped</p>
     </div>
   );
 }

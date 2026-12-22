@@ -179,32 +179,17 @@
 }
 .w-years button.on { background: var(--w-fg); color: #312e81; }
 
-/* Year grid: 12 months × 31 days */
-.w-grid { display: flex; flex-direction: column; gap: 3px; margin: 1rem 0 0.5rem; }
-.w-grid-row { display: grid; grid-template-columns: 14px repeat(31, 1fr); gap: 2px; align-items: center; }
-.w-grid-label { font-size: 0.65rem; color: var(--w-dim); font-weight: 700; }
-.w-cell {
-  display: inline-block;
-  aspect-ratio: 1;
-  min-width: 6px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.07);
-  animation: w-pop 0.3s ease both;
+/* Year grid (shared component), themed for the dark slide */
+.w-grid { margin: 1rem 0 0.5rem; }
+.w-grid .yg {
+  --yg-empty: rgba(255, 255, 255, 0.07);
+  --yg-l1: rgba(52, 211, 153, 0.3);
+  --yg-l2: rgba(52, 211, 153, 0.55);
+  --yg-l3: rgba(52, 211, 153, 0.8);
+  --yg-l4: #fde047;
+  --yg-glow: 0 0 4px rgba(253, 224, 71, 0.6);
+  --yg-label: var(--w-dim);
 }
-.w-cell.none { background: transparent; animation: none; }
-.w-cell.l1 { background: rgba(52, 211, 153, 0.3); }
-.w-cell.l2 { background: rgba(52, 211, 153, 0.55); }
-.w-cell.l3 { background: rgba(52, 211, 153, 0.8); }
-.w-cell.l4 { background: #fde047; box-shadow: 0 0 4px rgba(253, 224, 71, 0.6); }
-.w-grid-legend {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.7rem;
-  color: var(--w-dim);
-  margin-top: 0.5rem;
-}
-.w-grid-legend .w-cell { width: 10px; animation: none; margin-left: 6px; }
 
 /* Vertical bars */
 .w-bars {
@@ -316,6 +301,51 @@
   font-size: 1rem;
   cursor: pointer;
 }
+
+/* Share */
+.w-share {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 20px);
+  right: 52px;
+  z-index: 3;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--w-fg);
+  cursor: pointer;
+}
+.w-share-status {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 64px);
+  right: 16px;
+  z-index: 3;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+/* Caption that only appears in shared images */
+.w-stamp {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--w-dim);
+}
+.w-still .w-stamp { display: block; }
+.w-still, .w-still * { animation: none !important; transition: none !important; }
 
 /* Launch button in the streak list */
 .btn-wrapped {
