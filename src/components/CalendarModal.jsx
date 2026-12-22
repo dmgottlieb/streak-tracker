@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { getCalendarDays, getMonthYear, formatDate, parseDate, getTodayString } from '../utils/dateUtils';
-import { goalOf, dayGoalOf, countOf, isDayDone, isWeekly, weekStartOf, weekTotal, calculateStreak, computeStats } from '../utils/streakUtils';
+import { goalOf, dayGoalOf, countOf, isDayDone, isWeekly, weekStartOf, weekTotal, calculateStreak, computeStats, completionRate } from '../utils/streakUtils';
 import { updateStreakCompletions } from '../services/streakService';
 
 // Always render 6 week rows so the grid height doesn't change between months.
@@ -145,6 +145,7 @@ export default function CalendarModal({ streak, onClose }) {
   const renderStats = () => {
     const stats = computeStats(liveStreak);
     const current = calculateStreak(liveStreak);
+    const rate = completionRate(liveStreak);
     return (
       <div className="stats">
         <p className="stats-line">
@@ -160,7 +161,10 @@ export default function CalendarModal({ streak, onClose }) {
             ))}
           </p>
         )}
-        <p className="action-status hint">Tap days to select and edit them.</p>
+        <p className="action-status hint">
+          {rate && <>Goal met on {Math.round(rate.rate * 100)}% of {weekly ? 'weeks' : 'days'} overall. </>}
+          Tap days to edit.
+        </p>
       </div>
     );
   };

@@ -5,14 +5,13 @@ import App from './App.jsx'
 
 const root = createRoot(document.getElementById('root'))
 
-// Dev only: /?demo shows the year in review with made-up data, no sign-in needed.
+// Dev only: /?demo shows the app with made-up data, no sign-in needed
+// (/?demo#wrapped opens straight into the year in review).
 if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo')) {
-  Promise.all([import('./components/Wrapped.jsx'), import('./utils/demoData.js')]).then(
-    ([wrapped, { demoStreaks }]) => {
-      const Demo = wrapped.default
-      root.render(<Demo streaks={demoStreaks()} userName="Demo User" onClose={() => window.location.reload()} />)
-    },
-  )
+  import('./DemoApp.jsx').then((mod) => {
+    const Demo = mod.default
+    root.render(<Demo />)
+  })
 } else {
   root.render(
     <StrictMode>
