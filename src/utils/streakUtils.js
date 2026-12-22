@@ -24,7 +24,7 @@ export const countOf = (completion) => {
 };
 
 // A day's contribution: its count for counted streaks, 0/1 otherwise.
-const dayValue = (streak, completion) =>
+export const dayValue = (streak, completion) =>
   streak.multi ? countOf(completion) : (completion?.completed ? 1 : 0);
 
 export const isDayDone = (streak, completion) =>
