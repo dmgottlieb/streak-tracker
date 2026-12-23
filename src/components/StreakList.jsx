@@ -1,6 +1,6 @@
 import StreakItem from './StreakItem';
 
-export default function StreakList({ streaks, onOpenCalendar, onEditStreak, onAddStreak }) {
+export default function StreakList({ streaks, onOpenCalendar, onEditStreak, onAddStreak, onOpenWrapped, onOpenYear }) {
   if (streaks.length === 0) {
     return (
       <div className="empty-state">
@@ -16,9 +16,17 @@ export default function StreakList({ streaks, onOpenCalendar, onEditStreak, onAd
     <div className="streak-list">
       <div className="streak-list-header">
         <h2>My Streaks</h2>
-        <button onClick={onAddStreak} className="btn btn-primary">
-          + Add Streak
-        </button>
+        <div className="streak-list-actions">
+          <button onClick={onOpenYear} className="btn btn-secondary">
+            🗓 Year
+          </button>
+          <button onClick={onOpenWrapped} className="btn btn-wrapped">
+            ✨ Wrapped
+          </button>
+          <button onClick={onAddStreak} className="btn btn-primary">
+            + Add Streak
+          </button>
+        </div>
       </div>
       <div className="streaks">
         {streaks.map(streak => (

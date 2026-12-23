@@ -24,7 +24,7 @@ export const countOf = (completion) => {
 };
 
 // A day's contribution: its count for counted streaks, 0/1 otherwise.
-const dayValue = (streak, completion) =>
+export const dayValue = (streak, completion) =>
   streak.multi ? countOf(completion) : (completion?.completed ? 1 : 0);
 
 export const isDayDone = (streak, completion) =>
@@ -108,3 +108,22 @@ export const computeStats = (streak) => {
     thresholds,
   };
 };
+
+// Share of periods that met the goal, over the last `n` periods (all of them
+// when n is omitted). The period in progress only counts once it's met, so
+// an unfinished today (or this week) never pulls the rate down.
+// Returns { met, periods, rate } or null if there's nothing to rate yet.
+export const completionRate = (streak, n = Infinity) => {
+  const totals = periodTotals(streak);
+  const goal = goalOf(streak);
+  let end = totals.length;
+  if (end > 0 && totals[end - 1] < goal) end--;
+  const recent = totals.slice(Math.max(0, end - n), end);
+  if (recent.length === 0) return null;
+  const met = recent.filter(v => v >= goal).length;
+  return { met, periods: recent.length, rate: met / recent.length };
+};
+
+// Recent window the main list rates habits over: about a month either way.
+export const RATE_WINDOW = { day: 30, week: 4 };
+export const recentRate = (streak) => completionRate(streak, RATE_WINDOW[periodOf(streak)]);

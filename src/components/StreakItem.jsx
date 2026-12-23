@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { getTodayString } from '../utils/dateUtils';
-import { goalOf, dayGoalOf, countOf, isDayDone, isWeekly, weekStartOf, weekTotal } from '../utils/streakUtils';
+import { goalOf, dayGoalOf, countOf, isDayDone, isWeekly, weekStartOf, weekTotal, recentRate } from '../utils/streakUtils';
 import { updateStreakCompletion, incrementStreakCount, deleteStreak } from '../services/streakService';
 
 export default function StreakItem({ streak, onOpenCalendar, onEdit }) {
@@ -14,6 +14,7 @@ export default function StreakItem({ streak, onOpenCalendar, onEdit }) {
   // Progress shown in the badge, and whether the current period is met
   const progress = weekly ? weekTotal(streak, weekStartOf(today)) : count;
   const periodMet = weekly ? progress >= goal : doneToday;
+  const rate = recentRate(streak);
 
   const handleToggle = async () => {
     setUpdating(true);
@@ -101,6 +102,14 @@ export default function StreakItem({ streak, onOpenCalendar, onEdit }) {
         </div>
       </div>
       <div className="streak-actions">
+        {rate && (
+          <span
+            className="streak-rate"
+            title={`Goal met ${rate.met} of the last ${rate.periods} ${weekly ? 'weeks' : 'days'}`}
+          >
+            <strong>{Math.round(rate.rate * 100)}%</strong> last {rate.periods}{weekly ? 'w' : 'd'}
+          </span>
+        )}
         <button
           onClick={() => onOpenCalendar(streak)}
           className="btn btn-small"

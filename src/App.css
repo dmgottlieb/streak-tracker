@@ -130,6 +130,12 @@ body {
   gap: 1rem;
 }
 
+.streak-list-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 .streak-list-header h2 {
   font-size: 1.5rem;
 }
@@ -262,6 +268,20 @@ body {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.streak-rate {
+  margin-right: auto;
+  align-self: center;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.streak-rate strong {
+  font-size: 1rem;
+  color: var(--text-primary);
 }
 
 .streak-count.streak-active {
@@ -706,6 +726,80 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Year view */
+.year-modal {
+  max-width: 600px;
+}
+
+.year-chips {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  margin: 0 -0.25rem 1rem;
+  padding: 0 0.25rem 0.25rem;
+  scrollbar-width: none;
+}
+
+.year-chips button {
+  flex: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.year-chips button.on {
+  background: var(--primary-color);
+  border-color: var(--primary-color);
+  color: white;
+}
+
+.year-detail {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  min-height: 7.5rem;
+}
+
+.year-summary {
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.year-summary .hint {
+  display: block;
+}
+
+.year-day-list {
+  list-style: none;
+  margin-top: 0.5rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem 1rem;
+  font-size: 0.9rem;
+}
+
+.year-day-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+}
+
+.year-day-list li span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.year-day-list li.done { color: var(--success-dark); font-weight: 600; }
+.year-day-list li.partial { color: var(--text-primary); }
 
 /* Responsive */
 @media (max-width: 640px) {

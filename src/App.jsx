@@ -6,6 +6,8 @@ import Header from './components/Header';
 import StreakList from './components/StreakList';
 import AddStreakModal from './components/AddStreakModal';
 import CalendarModal from './components/CalendarModal';
+import Wrapped from './components/Wrapped';
+import YearModal from './components/YearModal';
 
 function App() {
   const { user, loading: authLoading, signInWithGoogle, signOut, error, isConfigured } = useAuth();
@@ -13,6 +15,16 @@ function App() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedStreak, setSelectedStreak] = useState(null);
   const [editingStreak, setEditingStreak] = useState(null);
+  // #wrapped in the URL opens the year in review directly.
+  const [showYear, setShowYear] = useState(false);
+  const [showWrapped, setShowWrapped] = useState(() => window.location.hash === '#wrapped');
+
+  const closeWrapped = () => {
+    setShowWrapped(false);
+    if (window.location.hash === '#wrapped') {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  };
 
   if (authLoading) {
     return (
@@ -67,6 +79,8 @@ function App() {
             onOpenCalendar={setSelectedStreak}
             onEditStreak={setEditingStreak}
             onAddStreak={() => setShowAddModal(true)}
+            onOpenWrapped={() => setShowWrapped(true)}
+            onOpenYear={() => setShowYear(true)}
           />
         )}
       </main>
@@ -84,6 +98,14 @@ function App() {
           streak={editingStreak}
           onClose={() => setEditingStreak(null)}
         />
+      )}
+
+      {showYear && (
+        <YearModal streaks={streaks} onClose={() => setShowYear(false)} />
+      )}
+
+      {showWrapped && !streaksLoading && (
+        <Wrapped streaks={streaks} userName={user.displayName} onClose={closeWrapped} />
       )}
 
       {selectedStreak && (
